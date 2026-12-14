@@ -183,6 +183,58 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .pxcalbar{justify-content:space-between}
 [hidden]{display:none!important}
 .mhead:has(> .seg[hidden]){background:none;border:0;box-shadow:none;padding:0}
+/* --- first-open setup (src/plus/onboard.js) --- */
+#pxob{position:fixed;inset:0;z-index:60;background:var(--panel);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}
+#pxob[hidden]{display:none}
+#pxob .obwrap{max-width:480px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
+#pxob .obbody{flex:1 0 auto}
+#pxob .obfoot{padding-top:16px}
+#pxob .obtop{display:flex;align-items:center;gap:12px;min-height:44px}
+#pxob .obicon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-12px;border:0;background:none;color:var(--ink);cursor:pointer;border-radius:22px}
+#pxob .obbar{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pxob .obbar i{height:4px;border-radius:2px;background:var(--rule)}
+#pxob .obbar i.on{background:var(--teal)}
+#pxob .obcount{width:44px;text-align:right;font-size:14px;color:var(--mute)}
+#pxob .obmark{margin-top:56px}
+#pxob .obh1{margin:28px 0 0;padding:0;text-indent:0;color:var(--ink);font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+#pxob .obh1.big{font-size:32px}
+#pxob .oblead{margin:10px 0 0;font-size:17px;line-height:1.45;color:var(--mute)}
+#pxob .oblead.sm{font-size:16px;margin-top:8px}
+#pxob .oblabel{display:block;margin:26px 0 8px;font-size:14px;font-weight:500;color:var(--mute)}
+#pxob .oblabel.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#pxob .obinput{display:block;width:100%;box-sizing:border-box;height:52px;border:1px solid var(--rule);border-radius:10px;padding:0 14px;font:500 18px inherit;font-family:inherit;color:var(--ink);background:var(--panel)}
+#pxob .obinput.sm{height:48px;font-size:16px;margin-top:10px}
+#pxob .obinput:focus,#pxob button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#pxob .obothers{margin-top:30px;padding-top:20px;border-top:1px solid var(--rule)}
+#pxob .obq{margin:0;font-size:16px;font-weight:600}
+#pxob .obhint{margin:4px 0 0;font-size:15px;color:var(--mute)}
+#pxob .obsmall{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:14px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--teal);font:600 15px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+#pxob .obstart .obsmall{margin-top:0}
+#pxob .obpicks{margin-top:20px;display:flex;flex-direction:column;gap:8px}
+#pxob .obpick{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:10px 14px;border:1.5px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);font-family:inherit;text-align:left;cursor:pointer}
+#pxob .obpick[aria-pressed="true"]{border-color:var(--teal);background:var(--soft)}
+#pxob .obpi{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;background:var(--tealbg);flex-shrink:0}
+#pxob .obpt{flex:1;min-width:0}
+#pxob .obpt b{display:block;font-size:16px;font-weight:600}
+#pxob .obpt span{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
+#pxob .obchk{width:24px;height:24px;border-radius:12px;border:1.5px solid var(--rule);flex-shrink:0;box-sizing:border-box}
+#pxob .obpick[aria-pressed="true"] .obchk{border:0;background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.2 3L17 9' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat}
+#pxob .obtabs{margin:0 0 12px;font-size:14px;color:var(--mute);text-align:center}
+#pxob .obtabs b{color:var(--ink);font-weight:600}
+#pxob .obstarts{margin-top:24px;border-top:1px solid var(--rule)}
+#pxob .obstart{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--rule)}
+#pxob .obst{flex:1;min-width:0}
+#pxob .obst small{display:block;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+#pxob .obst b{display:block;margin-top:4px;font-size:16px;font-weight:600}
+#pxob .obst span{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
+#pxob .obdone{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--teal)}
+#pxob .obbtn{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:10px;border:0;font:600 17px inherit;font-family:inherit;cursor:pointer}
+#pxob .obbtn.pri{background:var(--teal);color:#fff}
+#pxob .obbtn.link{height:48px;margin-top:8px;background:none;color:var(--teal);font-weight:500;font-size:16px}
+@media (prefers-color-scheme:dark){#pxob .obbtn.pri{color:#0c171a}}
+@media (prefers-reduced-motion:no-preference){#pxob .obpick{transition:border-color .15s,background .15s}}
+#pxob h1.obh1{padding:0!important;border:0!important;background:none!important}
+@media (prefers-color-scheme:dark){#pxob .obpick[aria-pressed="true"] .obchk{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.2 3L17 9' fill='none' stroke='%230c171a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 
 
 /* VOICE  calm, practical household organiser
@@ -1144,9 +1196,9 @@ function migratePlan(){const wk=weekDates(0);for(let i=0;i<7;i++){const k=DAYS[i
 if(!S.lists)S.lists=[{id:'l1',name:'My list',items:[]}];
 if(S.lists.length!==1){const all=[];for(const l of S.lists)for(const i of l.items||[])all.push(i);const first=S.lists[0]||{id:'l1'};S.lists=[{...first,name:'My list',items:all}]}
 if(!S.place)S.place={};
-if(!Array.isArray(S.bills)||S.bills.some(b=>b.acct4!==undefined&&!b.kind))S.bills=[['Mortgage',''],['Electric',''],['Water',''],['Gas',''],['Internet',''],['Cell Phones',''],['Insurance',''],['Car Payments',''],['Child Care',''],['Groceries',''],['Fuel','']].map(([n,p],i)=>({id:'b'+i,kind:'bill',name:n,prov:p,amt:'',day:'',cal:true}));
+if(!Array.isArray(S.bills)||S.bills.some(b=>b.acct4!==undefined&&!b.kind))S.bills=[];
 if(!S.billM)S.billM={};
-if(!S.buckets)S.buckets=['Christmas','Vacation','School Shopping','Birthdays','6-Month Emergency Fund','Regular Savings','Vehicle Fund'].map((n,i)=>({id:'k'+i,name:n,cur:0,goal:0}));
+if(!S.buckets)S.buckets=[];
 if(!S.expLog)S.expLog=[];if(!S.tx)S.tx=[];if(!S.bank)S.bank={};if(!S.dbal)S.dbal={};if(!S.income)S.income=[];if(!S.incM)S.incM={};if(!S.debts)S.debts=[];if(!S.deposits)S.deposits=[];if(!S.qtr)S.qtr={};
 if(S.styleV!==2){if(!S.font||S.font==='pen')S.font='cal';S.styleV=2}if(!S.month)S.month={};
 for(const e of S.events){for(const g of e.gifts||[])S.giftList.push({...g,who:e.kind==='Birthday'?e.title:'',eid:e.id});delete e.gifts}
@@ -2182,10 +2234,9 @@ function classify(t){const d=t.d.toUpperCase();
   for(const[re,fb]of RULES){if(re.test(d)){const b=fb();if(b)return{type:'bill',b,cat:b.name}}}
   const ex=n=>findBill(n,'exp');
   const EX=(re,fb)=>{const b=ex(re);return b?{type:'exp',b,cat:b.name}:(fb||null)};
-  if(/TRANSFER TO \*\*\w*30-1|TRANSFER TO .*SAVINGS/.test(d)){const r=EX(/savings transfer/i);if(r)return r}
-  if(/H-E-B/.test(d)&&ex(/grocer/i))return{type:'exp',b:ex(/grocer/i),cat:'Groceries'};
-  if(/ZELLE/.test(d)&&/MARIA/.test(d)&&ex(/child/i))return{type:'exp',b:ex(/child/i),cat:'Child Care'};
-  if((/NAILS|SALON/.test(d)||(/ZELLE/.test(d)&&/ISAAC/.test(d)))&&ex(/groom/i))return{type:'exp',b:ex(/groom/i),cat:'Grooming'};
+  if(/TRANSFER TO .*SAVINGS/.test(d)){const r=EX(/savings transfer/i);if(r)return r}
+  if(/H-E-B|\bHEB\b|KROGER|WALMART|ALDI|PUBLIX|SAFEWAY|WHOLE FOODS|TRADER JOE|COSTCO|GROCER/.test(d)&&ex(/grocer/i))return{type:'exp',b:ex(/grocer/i),cat:'Groceries'};
+  if(/NAILS|SALON|BARBER/.test(d)&&ex(/groom/i))return{type:'exp',b:ex(/groom/i),cat:'Grooming'};
   if(t.c==='Gasoline/Fuel'&&ex(/fuel/i))return{type:'exp',b:ex(/fuel/i),cat:'Fuel'};
   if(/TRANSFER TO/.test(d))return{cat:'Transfer out'};
   if(/EXPRESS MART|KROGER|BUC-EE|SPECS #|SPEC'S|INSTACART|OASIS TEXAS|7-ELEVEN|CIRCLE K|STRIPES|WALGREENS PHOTO/.test(d)||t.c==='Groceries'){const r=EX(/quick/i);if(r)return r}
@@ -2197,7 +2248,7 @@ function classify(t){const d=t.d.toUpperCase();
   if(['Other Expenses','Online Services','Travel & Commute','Service Charges & Fees','Entertainment','Education','Child & Dependent Expenses','Other',''].includes(t.c||'')&&!/PAYROLL|DEPOSIT|DIVIDEND/.test(d)&&t.a<0){const r=EX(/^other/i);if(r)return r}
   return{cat:t.c||'Other'}}
 /* money moved from savings into checking: lowers savings and the Regular Savings bucket once */
-const SAVIN=/TRANSFER FROM \*\*\w*(30-1|.*SAVINGS)/i;
+const SAVIN=/TRANSFER FROM .*SAVINGS/i;
 function savWithdraw(t){S.wd=S.wd||[];const id='bkw_'+t.id;if(S.wd.some(w=>w.id===id))return;const bk=(S.buckets||[]).find(b=>/regular savings/i.test(b.name))||(S.buckets||[]).find(b=>b.method==='continuous');if(!bk)return;
   const amt=Math.round(num(t.a)*100)/100;bk.cur=Math.round((num(bk.cur)-amt)*100)/100;S.wd.push({id,date:t.date,bucket:bk.id,amt,note:'Transfer to checking',applied:true,moved:true,bank:t.id});
   const a=acctOf('sav');if(a&&a.bal!=null&&(!a.asof||t.date>=a.asof)){a.bal=Math.round((num(a.bal)-amt)*100)/100}}
@@ -3851,7 +3902,7 @@ function modName(k){const E=ecoCfg();if(E.names[k])return E.names[k];const t=TAB
 function modIconPath(k){const E=ecoCfg();const n=E.icons[k]||BASE_ICON[k]||(MODX.find(m=>m.k===k)||{}).icon||'box';return ICONSET[n]||ICONSET.box}
 const modSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${modIconPath(k)}"/></svg>`;
 function modView(k){const base={home:vCal,dates:vCal,life:vLife,save:vMoney,meals:vMeals,fit:vFit,proj:vProj}[k];if(base)return base;const m=MODX.find(x=>x.k===k);return m?m.view:vCal}
-function vNav(){const N=navMods();const cur=ui.tab==='dates'?'home':ui.tab;const show=N.length>5?(N.slice(0,5).includes('apps')?N.slice(0,5):N.filter(k=>k!=='apps').slice(0,4).concat(N.includes('apps')?['apps']:N.slice(4,5))):N;const extra=N.filter(k=>!show.includes(k));
+function vNav(){const N=navMods();const cur=ui.tab==='dates'?'home':ui.tab;const show=N.length>6?N.slice(0,5):N;const extra=N.filter(k=>!show.includes(k));
   return `<nav class="tabs" aria-label="Sections"><div class="in">${show.map(k=>`<button data-act="tab" data-id="${k}" ${cur===k?'aria-current="page"':''}>${modSvg(k)}<span>${esc(modName(k))}</span></button>`).join('')}${extra.length?`<button data-act="moreNav" ${extra.includes(cur)?'aria-current="page"':''} aria-label="More sections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span>More</span></button>`:''}</div></nav>`}
 function moreNavSheet(){const N=navMods();const extra=N.length>6?N.slice(5):[];
   openSheet(`<h2>More</h2><div class="morel">${extra.map(k=>`<button class="addopt mrow" data-act="tabGo" data-id="${k}">${modSvg(k)}<b>${esc(modName(k))}</b></button>`).join('')}</div><button class="btn link sm" data-act="ecoOpen" style="margin-top:8px">Customize my ecosystem</button>`,'More')}
@@ -3966,7 +4017,7 @@ const fmtTime=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return
 const parseTimes=s=>String(s||'').split(/[,;]+/).map(x=>{const m=x.trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(a|p)?/);if(!m)return null;let h=+m[1];const mi=m[2]?+m[2]:0;if(m[3]==='p'&&h<12)h+=12;if(m[3]==='a'&&h===12)h=0;if(h>23||mi>59)return null;return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')}).filter(Boolean).sort();
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function remInit(){S.rem=S.rem||[];S.remLog=S.remLog||{};S.remCfg=S.remCfg||{quietFrom:'22:00',quietTo:'07:00',ctx:{}};
-  if(!S.remCfg.seeded){S.remCfg.seeded=1;if(!S.rem.some(r=>r.action==='bank'))S.rem.push({id:'rem_bank',title:'Update bank activity',cat:'task',mode:'action',action:'bank',times:['09:00'],days:[],every:120,snooze:30,on:true})}
+  if(!S.remCfg.seeded){S.remCfg.seeded=1}
   const cut=new Date();cut.setDate(cut.getDate()-120);const cs=dstr(cut);for(const k in S.remLog)if(k.split('|')[1]<cs)delete S.remLog[k]}
 const remOn=(r,ds)=>{if(!r.on)return false;const d=parseD(ds);if(r.date)return r.date===ds||(r.rep==='yearly'&&r.date.slice(5)===ds.slice(5)&&ds>=r.date);if(r.start&&ds<r.start)return false;return !(r.days&&r.days.length)||r.days.includes(d.getDay())};
 const occKey=(r,ds,t)=>r.id+'|'+ds+'|'+t;
@@ -4021,7 +4072,7 @@ function medHist(){const meds=(S.rem||[]).filter(r=>r.cat==='med');const days=[]
   openSheet(`<h2>Medication history</h2><p class="sub" style="margin:4px 0 8px">What you recorded. “Not confirmed” means nothing was tapped.</p>${days.map(ds=>{const occ=todayOcc(ds).filter(o=>o.r.cat==='med');if(!occ.length)return '';return `<div class="osh"><span>${ds===dstr(today())?'Today':WDN[parseD(ds).getDay()].slice(0,3)+', '+fmt(parseD(ds))}</span></div>`+occ.map(o=>{const L=o.s;const lab=L.st==='done'?'Taken '+new Date(L.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):L.st==='skip'?'Skipped':L.st==='snooze'?'Snoozed, not confirmed':(ds===dstr(today())&&o.t>nowHM()?'Later today':'Not confirmed');return `<div class="remr ${L.st}"><span class="remt">${fmtTime(o.t)}</span><span class="remn">${esc(o.r.title)}</span><span class="sub">${lab}</span></div>`}).join('')}).join('')||'<p class="sub">No history yet.</p>'}`,'History')}
 /* ================= Routines (morning, evening, Sunday reset) ================= */
 const ROUT_ITEMS=[['meds','Medication and vitamins'],['agenda','Schedule'],['bank','Bank screenshot update'],['dinner','Dinner plan'],['bills','Bills due'],['reminders','Outstanding reminders'],['memory','Save a memory'],['mealplan','Plan next week’s meals'],['grocery','Grocery list'],['calweek','Review the coming week'],['custom','Something else']];
-function routInit(){if(S.routines)return;S.routines=[{id:'rt_morning',name:'Morning',time:'07:00',days:[],on:true,items:[{t:'meds'},{t:'agenda'},{t:'bank'},{t:'reminders'},{t:'dinner'}]},{id:'rt_evening',name:'Evening',time:'20:00',days:[],on:true,items:[{t:'agenda',day:1},{t:'dinner',day:1},{t:'reminders'},{t:'memory'}]},{id:'rt_sunday',name:'Sunday reset',time:'16:00',days:[0],on:true,items:[{t:'mealplan'},{t:'grocery'},{t:'bills',day:7},{t:'calweek'}]}];S.routLog=S.routLog||{}}
+function routInit(){if(S.routines)return;S.routines=[{id:'rt_morning',name:'Morning',time:'07:00',days:[],on:true,items:[{t:'agenda'},{t:'reminders'},{t:'dinner'}]},{id:'rt_evening',name:'Evening',time:'20:00',days:[],on:true,items:[{t:'agenda',day:1},{t:'dinner',day:1},{t:'reminders'}]},{id:'rt_sunday',name:'Sunday reset',time:'16:00',days:[0],on:true,items:[{t:'mealplan'},{t:'grocery'},{t:'bills',day:7},{t:'calweek'}]}];S.routLog=S.routLog||{}}
 function routSync(){routInit();remInit();for(const R of S.routines){let r=S.rem.find(x=>x.action==='routine'&&x.rid===R.id);if(!r){r={id:'rem_'+R.id,cat:'routine',mode:'action',action:'routine',rid:R.id,snooze:15,every:60};S.rem.push(r)}Object.assign(r,{title:R.name+' routine',times:[R.time],days:R.days||[],on:R.on})}S.rem=S.rem.filter(r=>r.action!=='routine'||S.routines.some(R=>R.id===r.rid))}
 function routItemState(it,ds,R){const d=parseD(ds);const tg=new Date(d);tg.setDate(d.getDate()+(it.day===1?1:0));const tds=dstr(tg);const log=((S.routLog||{})[ds]||{})[R.id]||{};const key=it.t+(it.day||'')+(it.label||'');
   if(it.t==='meds'){const occ=todayOcc(ds,true).filter(o=>o.r.cat==='med');const open=occ.filter(o=>o.s.st!=='done'&&o.s.st!=='skip');return {done:occ.length?!open.length:!!log[key],html:occ.length?occ.map(o=>`<span class="rti">${esc(o.r.title)} ${fmtTime(o.t)}: ${o.s.st==='done'?'✓ taken':o.s.st==='skip'?'skipped':`<button class="btn sm" data-act="remDo" data-id="${esc(o.k)}|done">I’ve taken it</button>`}</span>`).join(''):'<span class="sub">No medications set up · <button class="btn link sm" data-act="medNew">Add</button></span>',key,auto:occ.length>0}}

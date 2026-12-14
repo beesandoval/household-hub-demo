@@ -2642,6 +2642,8 @@
     hiddenCore: ["mortgage", "helpers"],
     // "Who's using this?" choices offered during setup
     familyTypes: ["couple", "empty", "movers", "military", "rural", "fitness", "homeowner"],
+    // the old "Who's using this?" life-type picker (hidden for launch; setup asks what you want help with instead)
+    profile: false,
     // whether setup asks which household members are children
     kids: false,
     // display names for this release
@@ -2935,8 +2937,8 @@
       cur[name.toUpperCase()] = { params: ps.join(";"), value };
     }
     return out.map((e) => {
-      const st = e.DTSTART && icsDate(e.DTSTART);
-      if (!st) return null;
+      const st2 = e.DTSTART && icsDate(e.DTSTART);
+      if (!st2) return null;
       const en = e.DTEND && icsDate(e.DTEND);
       const rr = e.RRULE ? Object.fromEntries(e.RRULE.value.split(";").map((x) => x.split("="))) : null;
       let rep = "none";
@@ -2951,26 +2953,26 @@
         if (u2) until = `${u2[1]}-${u2[2]}-${u2[3]}`;
       }
       let len = 1;
-      if (en && st.allDay) len = Math.max(1, Math.round((en.date - st.date) / 864e5));
-      else if (en) len = Math.max(1, Math.round((en.date - st.date) / 864e5) + 1);
+      if (en && st2.allDay) len = Math.max(1, Math.round((en.date - st2.date) / 864e5));
+      else if (en) len = Math.max(1, Math.round((en.date - st2.date) / 864e5) + 1);
       const title = icsVal((e.SUMMARY || {}).value || "Event");
       const loc = e.LOCATION ? icsVal(e.LOCATION.value) : "";
       const desc = e.DESCRIPTION ? icsVal(e.DESCRIPTION.value) : "";
       const bday = /birthday|bday/i.test(title) && rep === "yearly";
       return {
         xuid: e.UID ? e.UID.value : "",
-        title: (bday ? title.replace(/'s birthday|’s birthday| birthday/i, "").trim() || title : title) + (st.time && !bday ? " @" + shortTime(st.time) : ""),
+        title: (bday ? title.replace(/'s birthday|’s birthday| birthday/i, "").trim() || title : title) + (st2.time && !bday ? " @" + shortTime(st2.time) : ""),
         kind: bday ? "Birthday" : /school/i.test(title) ? "School" : "Event",
-        m: st.date.getMonth() + 1,
-        d: st.date.getDate(),
-        sy: st.date.getFullYear(),
+        m: st2.date.getMonth() + 1,
+        d: st2.date.getDate(),
+        sy: st2.date.getFullYear(),
         y: "",
         rep,
         once: rep === "none",
         until,
         len: Math.min(60, len),
         note: [loc, desc].filter(Boolean).join("\n").slice(0, 400),
-        _start: st.date
+        _start: st2.date
       };
     }).filter(Boolean);
   }
@@ -3229,9 +3231,263 @@
     });
   }
 
+  // src/plus/onboard.js
+  var PICKS = [
+    ["home", "Calendar", "Events, birthdays, who\u2019s where", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"],
+    ["save", "Money", "Paydays, bills, subscriptions", "M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5"],
+    ["meals", "Meals and groceries", "Plan dinners, shopping list", "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"],
+    ["proj", "Lists", "To-dos and checklists", "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"],
+    ["fit", "Fitness", "Workouts, food, weigh-ins", "M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"]
+  ];
+  var SHORT = { home: "Calendar", save: "Money", meals: "Meals", proj: "Lists", fit: "Fitness" };
+  var DEFAULT_PICKS = ["home", "proj"];
+  var COLORS = ["#0f4c5c", "#d4452a", "#6a4c93", "#2a9d8f", "#e9a03b", "#3a86ff"];
+  var st = null;
+  var svg = (d, c = "currentColor", s2 = 22, w = 1.8) => `<svg width="${s2}" height="${s2}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  var el = () => {
+    let e = document.getElementById("pxob");
+    if (!e) {
+      e = document.createElement("div");
+      e.id = "pxob";
+      e.setAttribute("role", "dialog");
+      e.setAttribute("aria-modal", "true");
+      e.setAttribute("aria-label", "Set up Household Hub");
+      document.body.appendChild(e);
+    }
+    return e;
+  };
+  function tabsFor(picks2) {
+    const order = PICKS.map((p) => p[0]).filter((k) => picks2.has(k));
+    return ["today", ...order, "apps", "household"];
+  }
+  function tabLine(picks2) {
+    const t = ["Today", ...PICKS.filter((p) => picks2.has(p[0])).map((p) => SHORT[p[0]])];
+    return t.join(" \xB7 ");
+  }
+  function applyPicks(picks2) {
+    const E = H().ecoCfg();
+    const bar2 = tabsFor(picks2);
+    E.order = [...bar2, ...E.order.filter((k) => !bar2.includes(k))];
+    E.hidden = E.order.filter((k) => !bar2.includes(k));
+    E.home = "today";
+    PX().layout = Math.max(PX().layout || 0, 2);
+    PX().setup.picks = [...picks2];
+  }
+  function progress(n2) {
+    return `<div class="obtop">${n2 > 0 ? `<button class="obicon" data-act="obBack" aria-label="Back">${svg("M15 5l-7 7 7 7", "currentColor", 22, 2)}</button>` : '<span class="obicon"></span>'}
+    ${n2 > 0 ? `<div class="obbar" role="img" aria-label="Step ${n2} of 3">${[1, 2, 3].map((i) => `<i class="${i <= n2 ? "on" : ""}"></i>`).join("")}</div><span class="obcount">${n2} of 3</span>` : ""}</div>`;
+  }
+  function paint() {
+    const e = el();
+    const s2 = st;
+    let h = "";
+    if (s2.step === 0) {
+      h = `<div class="obbody"><div class="obmark">${svg("M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-6h4v6", "var(--teal)", 44)}</div>
+      <h1 class="obh1 big">Let\u2019s set up your home.</h1>
+      <p class="oblead">Three quick questions, about a minute. Skip any of them.</p></div>
+      <div class="obfoot"><button class="obbtn pri" data-act="obNext">Get started</button><button class="obbtn link" data-act="obSkip">Skip setup and look around</button></div>`;
+    } else if (s2.step === 1) {
+      h = `${progress(1)}<div class="obbody"><h1 class="obh1">What should we call you?</h1>
+      <label class="oblabel" for="obname">First name</label><input id="obname" class="obinput" autocomplete="given-name" maxlength="30" value="${esc(s2.name)}">
+      <div class="obothers"><p class="obq">Anyone else at home?</p><p class="obhint">Optional. You can add people any time.</p>
+      ${s2.others.map((n2, i) => `<label class="oblabel sr" for="obo${i}">Person ${i + 2}</label><input id="obo${i}" class="obinput sm" data-obother="${i}" maxlength="30" placeholder="Name" value="${esc(n2)}">`).join("")}
+      ${s2.others.length < 5 ? `<button class="obsmall" data-act="obAddPerson">${svg("M12 5v14M5 12h14", "currentColor", 18, 2)}Add a person</button>` : ""}</div></div>
+      <div class="obfoot"><button class="obbtn pri" data-act="obNext">Continue</button></div>`;
+    } else if (s2.step === 2) {
+      h = `${progress(2)}<div class="obbody"><h1 class="obh1">What do you want help with?</h1><p class="oblead sm">Pick any. They become your tabs.</p>
+      <div class="obpicks">${PICKS.map(([k, name, line, ic]) => `<button class="obpick" data-act="obPick" data-id="${k}" aria-pressed="${s2.picks.has(k)}"><span class="obpi">${svg(ic, "var(--teal)")}</span><span class="obpt"><b>${esc(name)}</b><span>${esc(line)}</span></span><span class="obchk" aria-hidden="true"></span></button>`).join("")}</div></div>
+      <div class="obfoot"><p class="obtabs">Your tabs: <b>${esc(tabLine(s2.picks))}</b></p><button class="obbtn pri" data-act="obNext">Continue</button></div>`;
+    } else {
+      const rows = starters().filter((r) => s2.picks.has(r.k));
+      h = `${progress(3)}<div class="obbody"><h1 class="obh1">Want a head start?</h1><p class="oblead sm">One quick thing for each. All optional.</p>
+      <div class="obstarts">${rows.length ? rows.map((r) => `<div class="obstart"><span class="obst"><small>${esc(SHORT[r.k])}</small><b>${esc(r.title)}</b><span>${esc(r.line)}</span></span>${s2.done.has(r.k) ? `<span class="obdone">${svg("M5 12.5l4.5 4L19 7", "currentColor", 18, 2.4)}Done</span>` : `<button class="obsmall" data-act="obStart" data-id="${r.k}">${esc(r.btn)}</button>`}</div>`).join("") : '<p class="obhint">Nothing picked, so nothing to set up. You\u2019re ready.</p>'}</div></div>
+      <div class="obfoot"><p class="obtabs">You can do any of these later.</p><button class="obbtn pri" data-act="obFinish">Finish</button></div>`;
+    }
+    e.innerHTML = `<div class="obwrap">${h}</div>`;
+    e.hidden = false;
+    const f3 = s2.step === 1 ? e.querySelector("#obname") : null;
+    if (f3) setTimeout(() => {
+      try {
+        f3.focus({ preventScroll: true });
+      } catch (x) {
+      }
+    }, 30);
+  }
+  function readNames() {
+    const e = el();
+    const n2 = e.querySelector("#obname");
+    if (n2) st.name = n2.value.trim();
+    e.querySelectorAll("[data-obother]").forEach((i) => {
+      st.others[+i.dataset.obother] = i.value.trim();
+    });
+  }
+  function saveNames() {
+    const p = PX();
+    const names = [st.name, ...st.others].map((x) => (x || "").trim()).filter(Boolean);
+    if (!names.length) return;
+    const old = p.members || [];
+    p.members = names.map((name, i) => {
+      const m = old.find((x) => x.name === name) || old[i] || {};
+      return { id: m.id || uid(), name: name.slice(0, 30), role: "adult", color: m.color || COLORS[i % COLORS.length] };
+    });
+  }
+  function starters() {
+    return [
+      { k: "save", title: "Add your next payday", line: "Money shows what\u2019s safe to spend until then.", btn: "Add", run: paydayForm },
+      { k: "home", title: "Bring in birthdays and events", line: "A calendar file from Google, Apple or Outlook.", btn: "Connect", run: () => H().A.pxImport() },
+      { k: "meals", title: "Plan this week\u2019s dinners", line: "Your grocery list fills itself in.", btn: "Start", run: null },
+      { k: "proj", title: "Start your list", line: "A few things on your mind right now.", btn: "Add", run: listForm },
+      { k: "fit", title: "Set your daily food goals", line: "Calories and protein, carbs, fat.", btn: "Set", run: goalsForm }
+    ];
+  }
+  function nextFriday() {
+    const d = today();
+    d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7));
+    return dstr(d);
+  }
+  function paydayForm() {
+    H().openForm({
+      title: "Your next payday",
+      note: "Take-home pay. The amount is optional.",
+      fields: [
+        { k: "anchor", label: "When", type: "date", value: nextFriday(), req: 1 },
+        { k: "freq", label: "How often", type: "select", value: "biweekly", options: [["weekly", "Every week"], ["biweekly", "Every 2 weeks"], ["semimonthly", "Twice a month"], ["monthly", "Monthly"]] },
+        { k: "amt", label: "Amount (optional)", type: "number" }
+      ],
+      onSave: (v) => {
+        const s2 = S2();
+        s2.income = s2.income || [];
+        const who = (PX().members[0] || {}).name || "Me";
+        s2.income.push({ id: "inc_" + uid(), who, name: "Pay", amt: num(v.amt), freq: v.freq, anchor: v.anchor, cal: true });
+        st.done.add("save");
+      }
+    });
+  }
+  function listForm() {
+    H().openForm({
+      title: "Start your list",
+      fields: [0, 1, 2].map((i) => ({ k: "i" + i, label: i ? "Another (optional)" : "Something to do", ph: ["Call the plumber", "Return library books", "Renew car registration"][i] })),
+      onSave: (v) => {
+        const s2 = S2();
+        s2.lists = s2.lists || [];
+        if (!s2.lists.length) s2.lists.push({ id: "l1", name: "My list", items: [] });
+        const L2 = s2.lists[0];
+        L2.items = L2.items || [];
+        for (const k of ["i0", "i1", "i2"]) if ((v[k] || "").trim()) L2.items.push({ id: uid(), text: v[k].trim().slice(0, 120), done: false });
+        st.done.add("proj");
+      }
+    });
+  }
+  function goalsForm() {
+    const g = S2().goals || {};
+    H().openForm({
+      title: "Daily food goals",
+      note: "Change these any time in Fitness.",
+      fields: [{ k: "cal", label: "Calories", type: "number", value: g.cal || 2e3 }, { k: "p", label: "Protein (g)", type: "number", value: g.p || 150, trio: 1 }, { k: "c", label: "Carbs (g)", type: "number", value: g.c || 200 }, { k: "f", label: "Fat (g)", type: "number", value: g.f || 65 }],
+      onSave: (v) => {
+        S2().goals = { cal: num(v.cal) || 2e3, p: num(v.p) || 150, c: num(v.c) || 200, f: num(v.f) || 65 };
+        st.done.add("fit");
+      }
+    });
+  }
+  var watch = null;
+  function runAside(fn) {
+    const e = el();
+    e.hidden = true;
+    fn();
+    clearInterval(watch);
+    let seen = false;
+    const t0 = Date.now();
+    watch = setInterval(() => {
+      const open2 = !!H().modal;
+      if (open2) seen = true;
+      if (seen && !open2) {
+        clearInterval(watch);
+        commit();
+        paint();
+      }
+      if (!seen && !open2 && Date.now() - t0 > 1500) {
+        clearInterval(watch);
+        paint();
+      }
+    }, 200);
+  }
+  function finish(go) {
+    const p = PX();
+    p.setup.started = p.setup.started || dstr(today());
+    p.setup.done = 1;
+    p.setup.hidden = 1;
+    applyPicks(st.picks);
+    commit();
+    el().hidden = true;
+    el().innerHTML = "";
+    st = null;
+    H().A.tab(go || "today");
+  }
+  function openOnboard() {
+    const p = PX();
+    const had = (p.setup.picks || []).length ? new Set(p.setup.picks) : new Set(DEFAULT_PICKS);
+    st = { step: 0, name: (p.members[0] || {}).name || "", others: (p.members || []).slice(1).map((m) => m.name), picks: had, done: /* @__PURE__ */ new Set() };
+    paint();
+  }
+  function registerOnboard() {
+    act("obNext", () => {
+      if (st.step === 1) {
+        readNames();
+        saveNames();
+        commit();
+      }
+      if (st.step === 2) {
+        applyPicks(st.picks);
+        commit();
+      }
+      st.step = Math.min(3, st.step + 1);
+      paint();
+    });
+    act("obBack", () => {
+      if (st.step === 1) readNames();
+      st.step = Math.max(0, st.step - 1);
+      paint();
+    });
+    act("obAddPerson", () => {
+      readNames();
+      st.others.push("");
+      paint();
+      const i = el().querySelector(`[data-obother="${st.others.length - 1}"]`);
+      if (i) i.focus();
+    });
+    act("obPick", (k) => {
+      st.picks.has(k) ? st.picks.delete(k) : st.picks.add(k);
+      paint();
+    });
+    act("obStart", (k) => {
+      const r = starters().find((x) => x.k === k);
+      if (!r) return;
+      if (!r.run) {
+        st.done.add(k);
+        finish("meals");
+        return;
+      }
+      runAside(r.run);
+    });
+    act("obSkip", () => {
+      st.picks = /* @__PURE__ */ new Set(["home", "save", "meals", "proj"]);
+      finish("today");
+    });
+    act("obFinish", () => finish("today"));
+    document.addEventListener("keydown", (e) => {
+      const o = document.getElementById("pxob");
+      if (!o || o.hidden || e.key !== "Enter") return;
+      if (e.target && e.target.matches && e.target.matches("#pxob input")) {
+        e.preventDefault();
+        H().A.obNext();
+      }
+    });
+  }
+
   // src/plus/setup.js
   var AREAS = [["meals", "Meals and groceries"], ["save", "Money and bills"], ["life", "My Life (goals, books, memories)"], ["fit", "Fitness"], ["proj", "Lists and projects"]];
-  var COLORS = ["#0f4c5c", "#d4452a", "#6a4c93", "#2a9d8f", "#e9a03b", "#3a86ff", "#8d6e63"];
+  var COLORS2 = ["#0f4c5c", "#d4452a", "#6a4c93", "#2a9d8f", "#e9a03b", "#3a86ff", "#8d6e63"];
   function steps() {
     const p = PX(), s2 = S2(), shared = (window.__hubIdentity && window.__hubIdentity().mode) === "shared";
     return [
@@ -3248,19 +3504,19 @@
   }
   function setupCard() {
     const p = PX();
-    if (p.setup.hidden) return "";
-    const st = steps();
-    const done = st.filter((x) => x.done).length;
-    if (done === st.length) return "";
-    const next = st.find((x) => !x.done);
-    return `<section class="card pxcard pxstart" aria-label="Start here"><div class="sh"><h3>Start here</h3><span class="sub">${done} of ${st.length} done</span></div>
-    <div class="bar" aria-hidden="true"><i style="width:${Math.round(done / st.length * 100)}%"></i></div>
+    if (LAUNCH.profile === false || p.setup.hidden || p.setup.done) return "";
+    const st2 = steps();
+    const done = st2.filter((x) => x.done).length;
+    if (done === st2.length) return "";
+    const next = st2.find((x) => !x.done);
+    return `<section class="card pxcard pxstart" aria-label="Start here"><div class="sh"><h3>Start here</h3><span class="sub">${done} of ${st2.length} done</span></div>
+    <div class="bar" aria-hidden="true"><i style="width:${Math.round(done / st2.length * 100)}%"></i></div>
     <div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="${next.act}">${esc(next.label)}</button><button class="btn sm" data-act="pxSetup">See all steps</button><button class="btn link sm" data-act="pxSetupHide">Hide</button></div></section>`;
   }
   function setupSheet() {
-    const st = steps();
+    const st2 = steps();
     sheet(`<h2>Start here</h2><p class="sub" style="margin:4px 0 12px">About five minutes. Skip anything \u2014 you can come back from Menu \u2192 Settings.</p>
-    <div class="list">${st.map((x, i) => `<button class="item pxstep" data-act="${x.act}"><span class="chk" aria-pressed="${x.done}" aria-hidden="true"></span><span class="grow">${i + 1}. ${esc(x.label)}</span><span aria-hidden="true">\u203A</span></button>`).join("")}</div>`, "Start here");
+    <div class="list">${st2.map((x, i) => `<button class="item pxstep" data-act="${x.act}"><span class="chk" aria-pressed="${x.done}" aria-hidden="true"></span><span class="grow">${i + 1}. ${esc(x.label)}</span><span aria-hidden="true">\u203A</span></button>`).join("")}</div>`, "Start here");
   }
   function membersForm() {
     const p = PX();
@@ -3276,7 +3532,7 @@
       onSave: (v) => {
         const kids5 = new Set(String(v.kids || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
         const names = [...list.map((m, i) => ({ ...m, name: v["n" + i] })), ...[0, 1, 2].map((j) => ({ id: uid(), name: v["x" + j] }))].filter((m) => m.name);
-        p.members = names.map((m, i) => ({ id: m.id || uid(), name: m.name.slice(0, 30), role: kids5.has(m.name.toLowerCase()) ? "kid" : "adult", color: m.color || COLORS[i % COLORS.length] }));
+        p.members = names.map((m, i) => ({ id: m.id || uid(), name: m.name.slice(0, 30), role: kids5.has(m.name.toLowerCase()) ? "kid" : "adult", color: m.color || COLORS2[i % COLORS2.length] }));
         setTimeout(setupSheet, 50);
       }
     });
@@ -3346,7 +3602,10 @@
     });
   }
   function registerSetupActions() {
-    act("pxSetup", () => setupSheet());
+    act("pxSetup", () => {
+      H().closeForm();
+      openOnboard();
+    });
     act("pxSetupHide", () => {
       PX().setup.hidden = 1;
       commit();
@@ -3379,8 +3638,8 @@
     p.setup.started = dstr(today());
     commit();
     setTimeout(() => {
-      if (!H().modal) setupSheet();
-    }, 600);
+      if (!H().modal) openOnboard();
+    }, 300);
   }
 
   // src/plus/handover.js
@@ -3570,8 +3829,8 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     }
     for (const z of SEASONS) if (inWindow(t, z.from, z.to)) out.push({ key: "season|" + z.k + "|" + t.getFullYear(), when: null, title: z.t, why: z.why, act: z.a, id: z.id, prio: 3 });
     try {
-      const st = H().stsAt(dstr(t));
-      if (st && st.short > 0) out.push({ key: "short|" + dstr(t), when: t, title: `You may come up ${money(st.short)} short before ${fmtD(parseD(st.lowDs))}`, why: "Based on your bills, paydays and balance.", act: "tab", id: "save", prio: 0 });
+      const st2 = H().stsAt(dstr(t));
+      if (st2 && st2.short > 0) out.push({ key: "short|" + dstr(t), when: t, title: `You may come up ${money(st2.short)} short before ${fmtD(parseD(st2.lowDs))}`, why: "Based on your bills, paydays and balance.", act: "tab", id: "save", prio: 0 });
     } catch (e) {
     }
     for (const f3 of extra) {
@@ -3666,9 +3925,9 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   function checkinSheet() {
     if (!needPlus("The weekly money check-in")) return;
     const p = PX();
-    let st = null;
+    let st2 = null;
     try {
-      st = H().stsAt(dstr(today()));
+      st2 = H().stsAt(dstr(today()));
     } catch (e) {
     }
     const pays = nextPaydays(14), bills = billsDue(14), spent = spentLastWeek();
@@ -3677,7 +3936,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     const last = p.checkins[p.checkins.length - 1];
     sheet(
       `<h2>Money check-in</h2><p class="sub">Week of ${fmtD(today())}</p>
-    <div class="figs pxfigs"><div class="fig"><span class="l">Safe to spend today</span><span class="n">${st ? money(st.avail) : "\u2014"}</span></div><div class="fig"><span class="l">Coming in (2 wks)</span><span class="n">${money(payTot)}</span></div><div class="fig"><span class="l">Bills due (2 wks)</span><span class="n">${money(billTot)}</span></div><div class="fig"><span class="l">Spent last 7 days</span><span class="n">${money(spent)}</span></div></div>
+    <div class="figs pxfigs"><div class="fig"><span class="l">Safe to spend today</span><span class="n">${st2 ? money(st2.avail) : "\u2014"}</span></div><div class="fig"><span class="l">Coming in (2 wks)</span><span class="n">${money(payTot)}</span></div><div class="fig"><span class="l">Bills due (2 wks)</span><span class="n">${money(billTot)}</span></div><div class="fig"><span class="l">Spent last 7 days</span><span class="n">${money(spent)}</span></div></div>
     ${bills.length ? `<h3 style="margin-top:14px">Due soon</h3><div class="list">${bills.map((x) => `<div class="item"><span class="when">${fmtD(x.d)}</span><span class="grow">${esc(x.b.name)}</span><span class="num">${x.amt ? money(x.amt) : ""}</span></div>`).join("")}</div>` : ""}
     ${goals.length ? `<h3 style="margin-top:14px">Savings goals</h3>${goals.map((b) => `<div class="pxgoal"><span>${esc(b.name)}</span><span class="num">${money(b.cur)} of ${money(b.goal)}</span><div class="bar"><i style="width:${Math.min(100, Math.round(num(b.cur) / num(b.goal) * 100))}%"></i></div></div>`).join("")}` : ""}
     ${last && last.decision ? `<p class="note">Last time you decided: \u201C${esc(last.decision)}\u201D</p>` : ""}
@@ -3693,7 +3952,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     foot.innerHTML = '<span class="sp"></span><button class="btn" data-act="mclose">Close</button><button class="btn pri" id="pxck">Finish check-in</button>';
     document.querySelector("#modal .sheet").appendChild(foot);
     document.getElementById("pxck").onclick = () => {
-      p.checkins.push({ id: uid(), date: dstr(today()), sts: st ? st.avail : null, decision: document.getElementById("pxdec").value.trim(), notes: document.getElementById("pxnotes").value.trim() });
+      p.checkins.push({ id: uid(), date: dstr(today()), sts: st2 ? st2.avail : null, decision: document.getElementById("pxdec").value.trim(), notes: document.getElementById("pxnotes").value.trim() });
       p.checkins = p.checkins.slice(-60);
       close();
       commit();
@@ -4197,9 +4456,9 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
       }
     });
     document.addEventListener("click", (e) => {
-      const el = e.target.closest && e.target.closest("[data-act]");
-      if (!el || el.dataset.act === "pxBack") return;
-      const pre = snap(), root = !!el.closest("nav.tabs");
+      const el2 = e.target.closest && e.target.closest("[data-act]");
+      if (!el2 || el2.dataset.act === "pxBack") return;
+      const pre = snap(), root = !!el2.closest("nav.tabs");
       setTimeout(() => {
         const post = snap();
         if (post === pre) return;
@@ -4863,7 +5122,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     for (const r of p.props) for (const t of r.tenants || []) rows.push({ r, t, st: rentState(r, t, month) });
     const lab = { paid: "Paid", partial: "Partly paid", late: "Late", due: "Due today", upcoming: "Upcoming" };
     return `${trialNote3("rentals")}<section class="sec"><div class="figs pxfigs"><div class="fig"><span class="l">Rent this month</span><span class="n num">${money(rows.reduce((s2, x) => s2 + num(x.t.rent), 0))}</span></div><div class="fig"><span class="l">Collected</span><span class="n num">${money(rows.filter((x) => x.st.l).reduce((s2, x) => s2 + num(x.st.l.amt), 0))}</span></div><div class="fig"><span class="l">${y} net so far</span><span class="n num">${money(tot.net)}</span></div><div class="fig"><span class="l">${y} expenses</span><span class="n num">${money(tot.exp)}</span></div></div></section>
-    <section class="sec"><div class="sh"><h2>Rent for ${MON[today().getMonth()]}</h2></div>${rows.length ? `<div class="list">${rows.map(({ r, t, st }) => `<div class="item"><span class="grow"><b>${esc(t.name)}</b><span class="sub" style="display:block">${esc(r.name)} \xB7 ${money(t.rent)} due ${fmtD(rentDue(t, month))}</span></span><span class="tag ${st.s === "late" ? "due" : ""}">${lab[st.s]}</span>${st.s === "paid" ? `<button class="btn sm" data-act="pxRentUndo" data-id="${st.k}">Undo</button>` : `<button class="btn sm pri" data-act="pxRentPaid" data-id="${st.k}">Mark paid</button>`}</div>`).join("")}</div>` : '<p class="empty">Add a property and its tenants to track rent.</p>'}</section>
+    <section class="sec"><div class="sh"><h2>Rent for ${MON[today().getMonth()]}</h2></div>${rows.length ? `<div class="list">${rows.map(({ r, t, st: st2 }) => `<div class="item"><span class="grow"><b>${esc(t.name)}</b><span class="sub" style="display:block">${esc(r.name)} \xB7 ${money(t.rent)} due ${fmtD(rentDue(t, month))}</span></span><span class="tag ${st2.s === "late" ? "due" : ""}">${lab[st2.s]}</span>${st2.s === "paid" ? `<button class="btn sm" data-act="pxRentUndo" data-id="${st2.k}">Undo</button>` : `<button class="btn sm pri" data-act="pxRentPaid" data-id="${st2.k}">Mark paid</button>`}</div>`).join("")}</div>` : '<p class="empty">Add a property and its tenants to track rent.</p>'}</section>
     <section class="sec"><div class="sh"><h2>Properties</h2><button class="btn sm pri" data-act="pxPropEdit">+ Property</button></div>
     ${p.props.map((r) => {
       const t = yearTotals(y, r.id);
@@ -5072,8 +5331,8 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     addAheadSource(() => {
       const out = [], p = P2(), month = ym(today());
       if (canUse("rentals")) for (const r of p.props) for (const t of r.tenants || []) {
-        const st = rentState(r, t, month);
-        if (st.s === "late") out.push({ key: `rent|${st.k}`, when: st.due, title: `${t.name}\u2019s rent is late`, why: `${money(t.rent)} was due ${fmtD(st.due)} \xB7 ${r.name}`, act: "tab", id: "rentals", prio: 0 });
+        const st2 = rentState(r, t, month);
+        if (st2.s === "late") out.push({ key: `rent|${st2.k}`, when: st2.due, title: `${t.name}\u2019s rent is late`, why: `${money(t.rent)} was due ${fmtD(st2.due)} \xB7 ${r.name}`, act: "tab", id: "rentals", prio: 0 });
         if (t.leaseEnd) {
           const e = parseD(t.leaseEnd), n2 = Math.round((e - today()) / 864e5);
           if (n2 >= 0 && n2 <= 60) out.push({ key: `lease|${t.id}|${t.leaseEnd}`, when: e, title: `${t.name}\u2019s lease ends ${fmtD(e)}`, why: "Renew, raise rent or list it?", act: "tab", id: "rentals", prio: n2 <= 30 ? 1 : 2 });
@@ -5550,10 +5809,10 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
         const o = { name: v.name, amt: num(v.amt), cycle: v.cycle, next: v.next, who: v.who, card: v.card, review: !!v.review, cancelled: !!v.cancelled, tobills: !!v.tobills };
         if (id2) Object.assign(s2, o);
         else p.subs.push({ id: sid, ...o });
-        const st = S2();
-        st.bills = (st.bills || []).filter((b) => b.sub !== sid);
+        const st2 = S2();
+        st2.bills = (st2.bills || []).filter((b) => b.sub !== sid);
         const nd = parseD(v.next);
-        if (o.tobills && !o.cancelled && o.cycle === "monthly") st.bills.push({ id: "b_" + uid(), kind: "bill", name: o.name, prov: "", amt: o.amt, day: nd ? nd.getDate() : 1, cal: true, sub: sid });
+        if (o.tobills && !o.cancelled && o.cycle === "monthly") st2.bills.push({ id: "b_" + uid(), kind: "bill", name: o.name, prov: "", amt: o.amt, day: nd ? nd.getDate() : 1, cal: true, sub: sid });
       },
       onDelete: id2 ? () => {
         p.subs = p.subs.filter((x) => x.id !== id2);
@@ -5565,11 +5824,11 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   function custodyOn(d) {
     const c = P3().cp;
     const pat = (PATTERNS[c.pattern] || PATTERNS.none)[1];
-    const st = parseD(c.start);
-    if (!pat || !st) return null;
+    const st2 = parseD(c.start);
+    if (!pat || !st2) return null;
     const ov = (c.overrides || {})[dstr(d)];
     if (ov) return ov;
-    const n2 = Math.floor((d - st) / 864e5);
+    const n2 = Math.floor((d - st2) / 864e5);
     return pat[(n2 % pat.length + pat.length) % pat.length];
   }
   var pname = (x) => x === "A" ? P3().cp.a || "Parent A" : P3().cp.b || "Parent B";
@@ -6050,8 +6309,8 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
         const mo = ds2.slice(0, 7);
         const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
         if (d.getDate() === Math.min(+t.day || 1, dim)) {
-          const st = rentState(r, t, mo);
-          out.push(it("rentals", t.id + mo, `Rent: ${t.name}${st.s === "paid" ? " \u2713" : ""}`, `${money(t.rent)} \xB7 ${r.name}`, "tab", "rentals"));
+          const st2 = rentState(r, t, mo);
+          out.push(it("rentals", t.id + mo, `Rent: ${t.name}${st2.s === "paid" ? " \u2713" : ""}`, `${money(t.rent)} \xB7 ${r.name}`, "tab", "rentals"));
         }
         if (same(t.leaseEnd)) out.push(it("rentals", "l" + t.id, `${t.name} lease ends`, r.name, "tab", "rentals"));
       }
@@ -6074,10 +6333,10 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   function layersSheet() {
     const L2 = PX().calLayers || {};
     sheet(`<h2>On your calendar</h2><p class="sub" style="margin:4px 0 12px">Choose what shows on your calendar. Anything you turn off still shows in its app and in Coming up. Each bill and each tracker also has its own \u201Cshow on calendar\u201D choice.</p><div class="list">${LAYERS.filter(([k]) => canUse(k === "tracklog" ? "track" : k) || k === "count" || k === "meals").map(([k, l]) => `<label class="item"><span class="grow">${esc(l)}</span><input type="checkbox" ${L2[k] === false ? "" : "checked"} data-pxlayer="${k}"></label>`).join("")}</div>`, "On your calendar");
-    document.querySelectorAll("[data-pxlayer]").forEach((el) => el.onchange = () => {
+    document.querySelectorAll("[data-pxlayer]").forEach((el2) => el2.onchange = () => {
       const p = PX();
       p.calLayers = p.calLayers || {};
-      p.calLayers[el.dataset.pxlayer] = el.checked;
+      p.calLayers[el2.dataset.pxlayer] = el2.checked;
       commit();
     });
   }
@@ -6913,7 +7172,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     for (const k of ["classes", "tasks", "tests", "study"]) s2[k] = Array.isArray(s2[k]) ? s2[k] : [];
     return s2;
   };
-  var COLORS2 = ["#3a86ff", "#e76f51", "#2a9d8f", "#6a4c93", "#e9a03b", "#d62828", "#577590", "#bc6c25"];
+  var COLORS3 = ["#3a86ff", "#e76f51", "#2a9d8f", "#6a4c93", "#e9a03b", "#d62828", "#577590", "#bc6c25"];
   var GP = { "A+": 4, A: 4, "A-": 3.7, "B+": 3.3, B: 3, "B-": 2.7, "C+": 2.3, C: 2, "C-": 1.7, "D+": 1.3, D: 1, "D-": 0.7, F: 0 };
   var TYPES = ["Homework", "Reading", "Project", "Paper", "Lab", "Quiz prep", "Other"];
   var days5 = (d) => Math.round((d - today()) / 864e5);
@@ -6962,7 +7221,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   }
   function classEdit(id2) {
     const s2 = P8();
-    const c = s2.classes.find((x) => x.id === id2) || { days: [1, 2, 3, 4, 5], color: COLORS2[s2.classes.length % COLORS2.length], credits: 1 };
+    const c = s2.classes.find((x) => x.id === id2) || { days: [1, 2, 3, 4, 5], color: COLORS3[s2.classes.length % COLORS3.length], credits: 1 };
     H().openForm({
       title: id2 ? c.name : "Add a class",
       fields: [
@@ -6974,7 +7233,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
         { k: "end", label: "Ends", type: "time", value: c.end },
         { k: "grade", label: "Current grade", type: "select", value: c.grade || "", options: [["", "Not yet"], ...Object.keys(GP).map((g) => [g, g])] },
         { k: "credits", label: "Credits (for GPA)", type: "number", value: c.credits },
-        { k: "color", label: "Color", type: "select", value: c.color, options: COLORS2.map((x, i) => [x, ["Blue", "Coral", "Teal", "Purple", "Gold", "Red", "Slate", "Brown"][i]]) }
+        { k: "color", label: "Color", type: "select", value: c.color, options: COLORS3.map((x, i) => [x, ["Blue", "Coral", "Teal", "Purple", "Gold", "Red", "Slate", "Brown"][i]]) }
       ],
       onSave: (v) => {
         const o = { ...v, days: (v.days || []).map(Number), credits: num(v.credits) || 1 };
@@ -7026,10 +7285,10 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
         const tid = id2 || uid();
         if (id2) Object.assign(x, v);
         else s2.tests.push({ id: tid, ...v });
-        const st = S2();
-        st.events = st.events.filter((e) => e.src !== "st:" + tid);
+        const st2 = S2();
+        st2.events = st2.events.filter((e) => e.src !== "st:" + tid);
         const d = parseD(v.date);
-        if (v.cal && d) st.events.push({ id: uid(), title: `${cls(v.cls).name === "No class" ? "" : cls(v.cls).name + " "}${v.title}`, kind: "School", m: d.getMonth() + 1, d: d.getDate(), sy: d.getFullYear(), y: "", rep: "none", once: true, len: 1, note: v.topics || "", src: "st:" + tid });
+        if (v.cal && d) st2.events.push({ id: uid(), title: `${cls(v.cls).name === "No class" ? "" : cls(v.cls).name + " "}${v.title}`, kind: "School", m: d.getMonth() + 1, d: d.getDate(), sy: d.getFullYear(), y: "", rep: "none", once: true, len: 1, note: v.topics || "", src: "st:" + tid });
       },
       onDelete: id2 ? () => {
         s2.tests = s2.tests.filter((t) => t.id !== id2);
@@ -7040,14 +7299,14 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   function tick() {
     clearInterval(timerTick);
     timerTick = setInterval(() => {
-      const el = document.getElementById("pxStT");
+      const el2 = document.getElementById("pxStT");
       const s2 = PX().st;
-      if (!el || !s2 || !s2.timer) {
+      if (!el2 || !s2 || !s2.timer) {
         clearInterval(timerTick);
         return;
       }
       const sec3 = Math.floor((Date.now() - s2.timer.start) / 1e3);
-      el.textContent = Math.floor(sec3 / 60) + ":" + String(sec3 % 60).padStart(2, "0");
+      el2.textContent = Math.floor(sec3 / 60) + ":" + String(sec3 % 60).padStart(2, "0");
     }, 1e3);
   }
   function registerStudent() {
@@ -7581,10 +7840,10 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
         q2 = e.target.value;
         const pos = e.target.selectionStart;
         render();
-        const el = document.querySelector("[data-pxsearch]");
-        if (el) {
-          el.focus();
-          el.setSelectionRange(pos, pos);
+        const el2 = document.querySelector("[data-pxsearch]");
+        if (el2) {
+          el2.focus();
+          el2.setSelectionRange(pos, pos);
         }
       }
     });
@@ -7918,8 +8177,8 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
           fails = 0;
         }
         render();
-        const el = document.getElementById("pxVErr");
-        if (el) el.hidden = false;
+        const el2 = document.getElementById("pxVErr");
+        if (el2) el2.hidden = false;
       }
     });
     act("pxVLock", () => {
@@ -8129,9 +8388,9 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
       }
     }
     if (kind === "money") {
-      let st = null;
+      let st2 = null;
       try {
-        st = H().stsAt(dstr(today()));
+        st2 = H().stsAt(dstr(today()));
       } catch (e) {
       }
       const bills = billsDue(31);
@@ -8142,7 +8401,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
       y += 150;
       x.font = "700 170px Caveat, cursive";
       x.fillStyle = teal;
-      x.fillText(opt.hide ? st && st.short ? "Tight week" : "On track \u2713" : st ? money(st.avail) : "\u2014", 80, y);
+      x.fillText(opt.hide ? st2 && st2.short ? "Tight week" : "On track \u2713" : st2 ? money(st2.avail) : "\u2014", 80, y);
       y += 120;
       x.font = '400 50px "Patrick Hand", cursive';
       x.fillStyle = ink;
@@ -8443,7 +8702,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
       const open2 = (L2.items || []).filter((x) => !x.done);
       out.push(wid("\u{1F4DD} " + esc(L2.name), open2.length ? `<div class="list">${open2.slice(0, 4).map((x) => `<div class="item"><span class="grow">${esc(x.text)}</span></div>`).join("")}</div>${open2.length > 4 ? `<p class="sub">+${open2.length - 4} more</p>` : ""}` : '<p class="sub">All done.</p>', "tab", "proj", "Lists \u203A"));
     }
-    if (!p.profile) out.push(`<button class="card pxfamcta" data-act="pxFamily"><b>Make Today yours</b><span class="sub">Tell us who\u2019s using this \u2014 families, students, teachers, gym \u2014 and Today fills in with what matters to you.</span></button>`);
+    if (!p.profile && LAUNCH.profile !== false) out.push(`<button class="card pxfamcta" data-act="pxFamily"><b>Make Today yours</b><span class="sub">Tell us who\u2019s using this \u2014 families, students, teachers, gym \u2014 and Today fills in with what matters to you.</span></button>`);
     return `<section class="pxtoday">${out.filter(Boolean).join("")}</section>`;
   }
   function vHousehold() {
@@ -8453,7 +8712,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     return `<section class="sec"><h2>Our household</h2><div class="pxpeople">${p.members.map((m) => `<span class="pxperson" style="--c:${esc(m.color || "#0f4c5c")}">${esc((m.name || "?")[0])}<small>${esc(m.name)}</small></span>`).join("")}<button class="pxperson add" data-act="pxSetMembers" aria-label="Add or edit people">+<small>People</small></button></div></section>
     <section class="sec"><div class="list">
       ${row2("hubShare", shared ? "Household sharing is on" : "Share with your household", shared ? "Everyone\u2019s phones stay in sync" : "Invite your partner or family \u2014 everything syncs")}
-      ${row2("pxFamily", "Who\u2019s using this", p.profile ? (p.profile.types || []).length + " picked \u2014 change what\u2019s set up for you" : "Families, students, teachers, gym \u2014 set it up for you")}
+      ${LAUNCH.profile === false ? "" : row2("pxFamily", "Who\u2019s using this", p.profile ? (p.profile.types || []).length + " picked \u2014 change what\u2019s set up for you" : "Families, students, teachers, gym \u2014 set it up for you")}
       ${row2("pxInfo", "Household info", "Wi-Fi, doctors, school, routines, where things are")}
       ${row2("pxHandover", "Handover guide", "Everything someone needs to take over \u2014 for a partner or sitter")}
       ${row2("pxOwners", "Who handles what", "Split the mental load fairly")}
@@ -8563,7 +8822,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   var ALL_GROUPS = [["Family", ["track", "health", "papers", "people", "school", "grow", "teen", "chores", "coparent", "care", "pets"]], ["Money", ["accounts", "invest", "subs", "rentals"]], ["Home and life", ["upkeep", "supplies", "cars", "trips", "journal"]], ["Students and teachers", ["student", "teacher"]], ["Private", ["vault"]]];
   var GROUPS2 = ALL_GROUPS.map(([g, ks]) => [g, ks.filter(offered)]).filter(([, ks]) => ks.length);
   var pack = (k) => PACKS.find((p) => p.k === k);
-  var svg = (k) => {
+  var svg2 = (k) => {
     let path = "";
     try {
       const E = H().ecoCfg();
@@ -8587,7 +8846,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   }
   var tile = (k, label, locked6) => {
     const b = locked6 ? 0 : badge(k);
-    return `<button class="pxapp" data-act="${locked6 ? "pxStoreItem" : "pxOpenApp"}" data-id="${k}" aria-label="${esc(label)}${b ? ", " + b + " need attention" : ""}${locked6 ? ", not unlocked" : ""}"><span class="ic ${locked6 ? "lock" : ""}" style="background:${COLOR[k] || "#0f4c5c"}">${svg(k)}${b ? `<em>${b > 9 ? "9+" : b}</em>` : ""}${locked6 ? '<i aria-hidden="true">\uFF0B</i>' : ""}</span><span class="lb">${esc(label)}</span></button>`;
+    return `<button class="pxapp" data-act="${locked6 ? "pxStoreItem" : "pxOpenApp"}" data-id="${k}" aria-label="${esc(label)}${b ? ", " + b + " need attention" : ""}${locked6 ? ", not unlocked" : ""}"><span class="ic ${locked6 ? "lock" : ""}" style="background:${COLOR[k] || "#0f4c5c"}">${svg2(k)}${b ? `<em>${b > 9 ? "9+" : b}</em>` : ""}${locked6 ? '<i aria-hidden="true">\uFF0B</i>' : ""}</span><span class="lb">${esc(label)}</span></button>`;
   };
   function vApps() {
     const E = H().ecoCfg();
@@ -8601,7 +8860,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     }).join("");
     return `<section class="pxhome"><div class="sh"><span class="sub">Tap an app to open it</span><button class="btn sm pri" data-act="pxStore">Add-ons</button></div>
     ${t.active && !mine.every((p) => hasPack(p.k)) ? `<p class="sub">Every app is free during your trial \u2014 ${t.left} days left.</p>` : ""}
-    ${rec.length ? `<div class="sh pxgh"><h3>Picked for you</h3><button class="btn link sm" data-act="pxForYou">Why these?</button></div><div class="pxgrid">${rec.map((k) => tile(k, H().modName(k), !canUse(k))).join("")}</div>` : `<button class="card pxfamcta" data-act="pxFamily"><b>Who\u2019s using this?</b><span class="sub">Couples, homeowners, gym regulars and more \u2014 tell us and we\u2019ll set up the right apps for you.</span></button>`}
+    ${rec.length ? `<div class="sh pxgh"><h3>Picked for you</h3><button class="btn link sm" data-act="pxForYou">Why these?</button></div><div class="pxgrid">${rec.map((k) => tile(k, H().modName(k), !canUse(k))).join("")}</div>` : LAUNCH.profile === false ? "" : `<button class="card pxfamcta" data-act="pxFamily"><b>Who\u2019s using this?</b><span class="sub">Couples, homeowners, gym regulars and more \u2014 tell us and we\u2019ll set up the right apps for you.</span></button>`}
     ${coreHTML}
     ${mine.length ? `<h3 class="pxgh">Add-ons</h3><div class="pxgrid">${mine.map((p) => tile(p.k, H().modName(p.k))).join("")}</div>` : ""}
     ${more.length ? `<h3 class="pxgh">Get more</h3><div class="pxgrid">${more.map((p) => tile(p.k, H().modName(p.k), true)).join("")}</div>` : ""}
@@ -8617,13 +8876,13 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
       const p = pack(k);
       if (!p) return "";
       const own = hasPack(k), use = canUse(k);
-      return `<div class="item pxstorerow"><span class="ic" style="background:${COLOR[k]}">${svg(k)}</span><span class="grow"><b>${esc(p.name)}</b><span class="sub" style="display:block">${esc(p.blurb)}</span></span><span class="pxstorebtn">${use ? `<button class="btn sm pri" data-act="pxOpenApp" data-id="${k}">Open</button>` : ""}${own ? '<span class="tag">Owned</span>' : `<button class="btn sm" data-act="pxBuy" data-id="${p.y ? p.y.id : p.id}">${esc(prices[k])}</button>`}</span></div>`;
+      return `<div class="item pxstorerow"><span class="ic" style="background:${COLOR[k]}">${svg2(k)}</span><span class="grow"><b>${esc(p.name)}</b><span class="sub" style="display:block">${esc(p.blurb)}</span></span><span class="pxstorebtn">${use ? `<button class="btn sm pri" data-act="pxOpenApp" data-id="${k}">Open</button>` : ""}${own ? '<span class="tag">Owned</span>' : `<button class="btn sm" data-act="pxBuy" data-id="${p.y ? p.y.id : p.id}">${esc(prices[k])}</button>`}</span></div>`;
     }).join("")}</div>`).join("")}`, "Add-ons");
   }
   function storeItem(k) {
     const p = pack(k);
     if (!p) return;
-    sheet(`<div class="pxstorehead"><span class="ic big" style="background:${COLOR[k]}">${svg(k)}</span><div><h2>${esc(p.name)}</h2><p class="sub">${esc(p.blurb)}</p></div></div>
+    sheet(`<div class="pxstorehead"><span class="ic big" style="background:${COLOR[k]}">${svg2(k)}</span><div><h2>${esc(p.name)}</h2><p class="sub">${esc(p.blurb)}</p></div></div>
     <div class="row" style="margin-top:14px">${p.y ? `<button class="btn pri" data-act="pxBuy" data-id="${p.y.id}">${esc(p.y.price)} / year</button><button class="btn" data-act="pxBuy" data-id="${p.m.id}">${esc(p.m.price)} / month</button>` : `<button class="btn pri" data-act="pxBuy" data-id="${p.id}">Get it \xB7 ${esc(p.price)}</button>`}<button class="btn" data-act="pxPlans">Or get every app</button></div>
     <p class="sub small" style="margin-top:10px">${p.y ? "Subscription \u2014 cancel any time." : "Buy once, keep forever."} Included in Household Complete.</p>`, p.name);
   }
@@ -8720,7 +8979,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
   var VERSION = "1.1.0";
   var row = (a, t, sub, extra2 = "") => `<button class="item pxset" data-act="${a}"><span class="grow"><b>${t}</b>${sub ? `<span class="sub" style="display:block">${sub}</span>` : ""}</span>${extra2}<span aria-hidden="true">\u203A</span></button>`;
   async function settingsSheet() {
-    const e = entitlements(), t = trialInfo(), st = steps(), done = st.filter((x) => x.done).length;
+    const e = entitlements(), t = trialInfo(), st2 = steps(), done = st2.filter((x) => x.done).length;
     const plan = e.complete ? "Household Complete" : e.plus ? "Household Plus" : t.active ? `Free trial of Plus \xB7 ${t.left} days left` : "Free";
     const shared = (window.__hubIdentity && window.__hubIdentity().mode) === "shared";
     const n2 = notifPrefs();
@@ -8728,8 +8987,8 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     const film = await local("filming", false);
     sheet(`<h2>Settings</h2>
     <h3 class="pxgh">Your plan</h3><div class="list">${row("pxPlans", esc(plan), paid() ? "Thank you! Manage or restore your purchases here." : "See what Plus and Complete add", "")}${row("pxPacks", "Add-ons", `${PACKS.length} add-on app${PACKS.length === 1 ? "" : "s"}`)}</div>
-    <h3 class="pxgh">Household</h3><div class="list">${row("pxOpenVault", "Private Vault", "Locked, on this phone only")}${row("pxFamily", "Who\u2019s using this", PX().profile && PX().profile.types.length ? PX().profile.types.length + " picked \u2014 your apps and setup" : "Families, students, teachers, gym \u2014 set it up for you")}${row("pxSetMembers", "People in your home", PX().members.map((m) => esc(m.name)).join(", ") || "Add names")}${row("hubShare", "Household sharing", shared ? "On \u2014 everyone sees the same Hub" : "Off \u2014 just this phone")}${row("pxOwners", "Who handles what", "Share the mental load")}${row("pxInfo", "Household info", "Contacts, doctors, school, where things are")}${row("pxHandover", "Handover guide", "One document for a sick day, trip or sitter")}</div>
-    <h3 class="pxgh">Getting started</h3><div class="list">${row("pxSetup", "Start here", `${done} of ${st.length} steps done`)}${row("pxImport", "Import", "Calendars, calendar links, bills, birthdays")}</div>
+    <h3 class="pxgh">Household</h3><div class="list">${row("pxOpenVault", "Private Vault", "Locked, on this phone only")}${LAUNCH.profile === false ? "" : row("pxFamily", "Who\u2019s using this", PX().profile && PX().profile.types.length ? PX().profile.types.length + " picked \u2014 your apps and setup" : "Families, students, teachers, gym \u2014 set it up for you")}${row("pxSetMembers", "People in your home", PX().members.map((m) => esc(m.name)).join(", ") || "Add names")}${row("hubShare", "Household sharing", shared ? "On \u2014 everyone sees the same Hub" : "Off \u2014 just this phone")}${row("pxOwners", "Who handles what", "Share the mental load")}${row("pxInfo", "Household info", "Contacts, doctors, school, where things are")}${row("pxHandover", "Handover guide", "One document for a sick day, trip or sitter")}</div>
+    <h3 class="pxgh">Getting started</h3><div class="list">${row("pxSetup", "Set up again", "Your name, your tabs and a head start")}${row("pxImport", "Import", "Calendars, calendar links, bills, birthdays")}</div>
     <h3 class="pxgh">Make it yours</h3><div class="list">${row("ecoOpen", "Customize my ecosystem", "Sections, names, icons, order")}${row("style", "Handwriting and style", "Fonts, colors and how entries look")}${row("pxNotif", "Notifications", n2.on ? `Morning brief ${n2.brief ? "at " + n2.briefAt : "off"}` : "Off")}${row("remList", "Reminders, medication and routines", "")}${row("ctxSet", "Heads-up on the calendar", "")}${row("pxYearly", "Yearly things to remember", "Renewals and once-a-year jobs")}</div>
     <h3 class="pxgh">Share and grow</h3><div class="list">${row("pxShare", "Share links and social cards", "Wishlists for grandparents, story images")}${row("pxInvite", "Invite friends", "Your code: " + esc(code))}${row("pxCreator", "Creator code", PX().creator ? "Using " + esc(PX().creator) : "Heard about us from a creator?")}${row("pxFilm", "Filming mode", film ? "On \u2014 amounts and names are blurred" : "Blur money and names while you record your screen")}${config_default.SITE_URL ? `<a class="item pxset" href="${esc(config_default.SITE_URL.replace(/\/$/, ""))}/creators.html" target="_blank" rel="noopener"><span class="grow"><b>Become a Household Hub creator</b><span class="sub" style="display:block">Earn a share of every subscription you bring in</span></span><span aria-hidden="true">\u203A</span></a>` : ""}</div>
     <h3 class="pxgh">Your data</h3><div class="list">${row("dataSheet2", "Backup and restore", "Download or restore a copy of everything")}${row("pxWipe", "Delete everything on this phone", "Start over on this device")}</div>
@@ -8791,6 +9050,7 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     registerPlanActions();
     registerImportActions();
     registerSetupActions();
+    registerOnboard();
     registerHandoverActions();
     registerAheadActions();
     registerNotifActions();
@@ -9186,10 +9446,10 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     paintSync();
   }
   function paintSync() {
-    const el = document.getElementById("hubsync");
-    if (el) {
-      el.textContent = lastErr;
-      el.hidden = !lastErr;
+    const el2 = document.getElementById("hubsync");
+    if (el2) {
+      el2.textContent = lastErr;
+      el2.hidden = !lastErr;
     }
   }
   async function saveFromApp(S3) {
@@ -9459,10 +9719,10 @@ ${sitter ? "" : sec3("Where important things are", info("documents") + info("pas
     initPlus().then(() => {
       if (config_default.DEMO && seedDemo()) window.__hubRender && window.__hubRender();
     }).catch((e) => console.error("plus", e));
-    const st = document.createElement("div");
-    st.id = "hubsync";
-    st.hidden = true;
-    document.body.appendChild(st);
+    const st2 = document.createElement("div");
+    st2.id = "hubsync";
+    st2.hidden = true;
+    document.body.appendChild(st2);
     paintSync();
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) pull();
