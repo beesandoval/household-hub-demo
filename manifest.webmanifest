@@ -1,0 +1,3 @@
+{ "name": "Household Hub", "short_name": "Household Hub", "start_url": "./", "scope": "./",
+  "display": "standalone", "background_color": "#f0dcc1", "theme_color": "#f0dcc1",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }] }
