@@ -1,0 +1,27 @@
+name: Unpack uploaded project files
+# Upload a zip named hh-part*.zip to the top of the repository and this unpacks it into place,
+# then removes the zip. Used to move the project in from Claude.
+on:
+  push:
+    branches: [main]
+    paths: ['hh-part*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit
+        run: |
+          shopt -s nullglob
+          for z in hh-part*.zip; do
+            unzip -o -q "$z" -d .
+            git rm -q "$z"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack uploaded project files" || echo "Nothing to commit"
+          git push
